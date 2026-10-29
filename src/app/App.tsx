@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { navegar, useRota } from './rotas'
+import { ID_ROLAGEM, rolarParaTopo } from './rolagem'
 import { IconeHistorico, IconeInicio, IconeMais, IconePlano, IconeSaude } from '../components/icones'
 import { Mais } from '../telas/Mais'
 import { Sobre } from '../telas/Sobre'
@@ -44,7 +45,7 @@ function abaAtiva(partes: string[]): string {
 function BarraInferior({ ativa }: { ativa: string }) {
   return (
     <nav
-      className="pb-seguro fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95"
+      className="pb-seguro z-20 shrink-0 border-t border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95"
       aria-label="Navegação principal"
     >
       <ul className="mx-auto grid max-w-xl grid-cols-5">
@@ -104,24 +105,35 @@ function Conteudo({ partes }: { partes: string[] }) {
   }
 }
 
+/** C29: altura fixa da tela; só o conteúdo rola, a barra fica embaixo sem position: fixed. */
+function Casco({ children, barra }: { children: ReactNode; barra?: ReactNode }) {
+  return (
+    <div className="flex h-dvh flex-col overflow-hidden">
+      <div id={ID_ROLAGEM} className="min-h-0 flex-1 overflow-y-auto overscroll-y-none">
+        {children}
+      </div>
+      {barra}
+    </div>
+  )
+}
+
 export function App() {
   const { caminho, partes } = useRota()
   // cada tela nova começa do topo
-  useEffect(() => window.scrollTo(0, 0), [caminho])
+  useEffect(() => rolarParaTopo(), [caminho])
   // undefined = carregando; null = ainda não fez o onboarding
   const perfil = useLiveQuery(async () => (await db.perfil.get('perfil')) ?? null)
 
   if (perfil === undefined) return null
   // Sem perfil: onboarding. Backup, Sobre e Instalar continuam acessíveis
   // (para restaurar um backup antes de começar).
-  if (perfil === null && !['backup', 'sobre', 'instalar'].includes(partes[0] ?? '')) return <Onboarding />
+  if (perfil === null && !['backup', 'sobre', 'instalar'].includes(partes[0] ?? '')) return <Casco><Onboarding /></Casco>
   // durante o treino a tela é cheia (sem a barra de navegação)
   const telaTreino = partes[0] === 'treino' && partes[1] !== 'resumo'
   return (
-    <div className={`min-h-dvh ${telaTreino ? '' : 'pb-24'}`}>
+    <Casco barra={!telaTreino && <BarraInferior ativa={abaAtiva(partes)} />}>
       <Conteudo partes={partes} />
-      {!telaTreino && <BarraInferior ativa={abaAtiva(partes)} />}
       {perfil && <RetomadaTreino naTelaDeTreino={telaTreino} />}
-    </div>
+    </Casco>
   )
 }

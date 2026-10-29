@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { rolarParaTopo } from '../app/rolagem'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/banco'
 import { atualizarPerfil } from '../db/perfil'
@@ -38,7 +39,7 @@ export function Perfil({ voltarPara }: { voltarPara?: string } = {}) {
     const e = { ...validarDadosPessoais(comNumeros, hoje), ...validarTreino(comNumeros) }
     setErros(e)
     if (Object.keys(e).length) {
-      window.scrollTo(0, 0)
+      rolarParaTopo()
       return
     }
     await atualizarPerfil({ ...comNumeros, nome: comNumeros.nome!.trim() } as Parameters<typeof atualizarPerfil>[0])

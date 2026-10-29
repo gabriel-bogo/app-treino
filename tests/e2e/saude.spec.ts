@@ -31,3 +31,26 @@ test('saúde mostra tendência, gráfico, IMC, faixa adequada e cintura', async 
   await page.goto('/')
   await expect(page.getByText('Você ainda não registrou o peso hoje.')).toBeVisible()
 })
+
+test('C29: barra de navegação fica sempre no rodapé (só o conteúdo rola)', async ({ page }) => {
+  await fazerOnboarding(page, { nivel: 'Intermediário', dias: '4', duracao: 45 })
+  await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: 'Saúde' }).click()
+  const nav = page.getByRole('navigation', { name: 'Navegação principal' })
+  const altura = page.viewportSize()!.height
+  const noRodape = async () => {
+    const caixa = (await nav.boundingBox())!
+    expect(Math.abs(caixa.y + caixa.height - altura)).toBeLessThan(2)
+  }
+  await noRodape()
+  // rola o conteúdo até o fim: a janela não se move e a barra continua embaixo
+  await page.locator('#rolagem').evaluate((el) => el.scrollTo(0, el.scrollHeight))
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  await noRodape()
+  // abrir e fechar o teclado (focar e sair de um campo) não desloca a barra
+  await nav.getByRole('button', { name: 'Início' }).click()
+  await page.getByRole('button', { name: 'Editar' }).click()
+  const campo = page.getByLabel('Peso (kg)')
+  await campo.focus()
+  await campo.blur()
+  await noRodape()
+})

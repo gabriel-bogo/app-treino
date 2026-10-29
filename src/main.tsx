@@ -6,8 +6,10 @@ import { ProtecaoErro } from './components/ProtecaoErro'
 import { acompanharTemaDoSistema, aplicarTema } from './app/tema'
 import { pedirArmazenamentoPersistente } from './app/plataforma'
 import { obterConfiguracoes } from './db/banco'
+import { corrigirDeslocamentoDoTeclado } from './app/rolagem'
 
 aplicarTema()
+corrigirDeslocamentoDoTeclado()
 acompanharTemaDoSistema()
 // Seção 2 (iPhone): pedir armazenamento persistente para o navegador não apagar os dados.
 void pedirArmazenamentoPersistente()

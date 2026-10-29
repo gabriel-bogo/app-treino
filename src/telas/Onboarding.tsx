@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { rolarParaTopo } from '../app/rolagem'
 import { AVISO_SAUDE } from '../app/textos'
 import { navegar } from '../app/rotas'
 import { dataLocal } from '../domain/datas'
@@ -38,7 +39,7 @@ export function Onboarding() {
     }
     setErros({})
     setPasso((p) => p + 1)
-    window.scrollTo(0, 0)
+    rolarParaTopo()
   }
 
   async function concluir() {
