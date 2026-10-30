@@ -6,6 +6,8 @@ import { dataLocal } from '../domain/datas'
 import { lerNumero } from '../domain/perfil'
 import { sugerirCintura } from '../domain/saude'
 import { Botao, Cartao } from './ui'
+import { ehIOS } from '../app/plataforma'
+import { linkAtalhoSaude } from '../app/saudeIphone'
 
 const fmt = (n: number) => n.toFixed(1).replace('.', ',')
 
@@ -17,6 +19,7 @@ const fmt = (n: number) => n.toFixed(1).replace('.', ',')
 export function RegistroPesoHoje({ completo = false }: { completo?: boolean }) {
   const hoje = dataLocal()
   const registros = useLiveQuery(() => db.registrosCorpo.toArray())
+  const config = useLiveQuery(() => db.configuracoes.get('app'))
   const deHoje = registros?.find((r) => r.data === hoje)
   const [editando, setEditando] = useState(false)
   const [peso, setPeso] = useState('')
@@ -61,6 +64,15 @@ export function RegistroPesoHoje({ completo = false }: { completo?: boolean }) {
           </Botao>
         </div>
         {pedirCintura && <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">Dica: meça a cintura 1x por semana.</p>}
+        {ehIOS() && (
+          // C30: abre o atalho do app Atalhos, que grava o peso no app Saúde
+          <a
+            href={linkAtalhoSaude(config?.atalhoSaude ?? '', deHoje!.pesoKg!)}
+            className="mt-3 flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white font-semibold text-slate-900 active:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:active:bg-slate-800"
+          >
+            <span aria-hidden className="text-red-500">♥</span> Enviar ao app Saúde
+          </a>
+        )}
       </Cartao>
     )
   }

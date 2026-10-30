@@ -5,6 +5,7 @@ import { Interruptor } from '../components/Interruptor'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { atualizarConfiguracoes, db } from '../db/banco'
 import { tocarFimDescanso, desbloquearAudio } from '../app/som'
+import { ATALHO_SAUDE_PADRAO } from '../app/saudeIphone'
 
 const OPCOES: { valor: Tema; rotulo: string }[] = [
   { valor: 'auto', rotulo: 'Automático' },
@@ -58,6 +59,20 @@ export function Configuracoes() {
         >
           Testar som
         </button>
+      </Cartao>
+      <Cartao titulo="App Saúde (iPhone)">
+        <label className="block">
+          <span className="mb-1 block text-sm font-medium">Nome do atalho</span>
+          <input
+            defaultValue={config?.atalhoSaude ?? ATALHO_SAUDE_PADRAO}
+            key={config ? 'carregado' : 'carregando'}
+            onBlur={(e) => atualizarConfiguracoes({ atalhoSaude: e.target.value.trim() || ATALHO_SAUDE_PADRAO })}
+            className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 dark:border-slate-700 dark:bg-slate-900"
+          />
+        </label>
+        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+          O botão &quot;Enviar ao app Saúde&quot; (no peso de hoje) abre esse atalho do app Atalhos com o peso, por exemplo &quot;80,5&quot;. O nome precisa ser igual ao do atalho.
+        </p>
       </Cartao>
     </Tela>
   )
