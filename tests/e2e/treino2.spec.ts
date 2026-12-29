@@ -98,20 +98,20 @@ test('C32: depois da pausa dá para manter as cargas (a redução é só sugest�
   await expect(page.getByText('Retorno após pausa')).toHaveCount(0)
 })
 
-test('C34: cada exercício mostra a carga e as repetições da última vez', async ({ page }) => {
+test('C34/C35: cada exercício mostra a carga, as repetições e o esforço da última vez', async ({ page }) => {
   const series = [1, 2, 3].map((n) => ({
     id: `s${n}`, sessaoId: 'antiga', exercicioId: 'supino-reto-barra', ordemExercicio: 0, serie: n, tipo: 'trabalho',
     carga: 30, reps: n === 3 ? 8 : 9, repsAlvo: 9, feitaEm: dataIso(3), data: dataIso(3).slice(0, 10),
   }))
   const sessaoAntiga = {
     id: 'antiga', diaId: '0', nomeDia: 'Superior A', fase: 'normal', inicio: dataIso(3), fim: dataIso(3), status: 'concluida',
-    estado: { itens: [], atualUid: null, aquecimentoGeral: 'feito', timer: null }, substituicoes: [],
+    estado: { itens: [{ uid: 'i1', exercicioId: 'supino-reto-barra', papel: 'trabalho', status: 'concluido', esforco: 4, series: [] }], atualUid: null, aquecimentoGeral: 'feito', timer: null }, substituicoes: [],
   }
   await importarBackup(page, { perfil: [perfilFicticio()], configuracoes: config(), progressao: progressoSupino, sessoes: [sessaoAntiga], series })
   await page.goto('/')
   await page.getByRole('button', { name: 'Começar treino' }).click()
   await expect(page.getByTestId('nome-exercicio')).toHaveText('Supino reto com barra')
-  await expect(page.getByTestId('ultima-vez')).toHaveText(/^Última vez \(\d\d\/\d\d\): 30 kg × 9, 9, 8$/)
+  await expect(page.getByTestId('ultima-vez')).toHaveText(/^Última vez \(\d\d\/\d\d\): 30 kg × 9, 9, 8 · 😓 Difícil$/)
 })
 
 test('mais de 60 dias: pergunta se quer refazer a readaptação', async ({ page }) => {

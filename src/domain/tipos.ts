@@ -427,6 +427,8 @@ export interface Configuracoes {
   excluidosNoPlano?: { variante: string; exercicioId: string }[]
   /** id da última sessão para a qual o ajuste de pausa já foi aplicado (§6.12) */
   pausaAplicadaApos?: string
+  /** C35: alvos da antiga faixa 12-15 já corrigidos (roda uma vez) */
+  alvosFaixaAntigaCorrigidos?: boolean
   /** C30: nome do atalho (app Atalhos do iPhone) que grava o peso no app Saúde */
   atalhoSaude?: string
 }

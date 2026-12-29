@@ -1,7 +1,7 @@
 import { db } from './banco'
 import { novoId } from '../domain/ids'
 import { exercicioPorId, mapaAjustes } from '../domain/biblioteca'
-import { aplicarTreino, estadoInicial, faixaDaFase, passarParaCargaExtra, prepararParaFase, type SerieFeita } from '../domain/progressao/ciclo'
+import { aplicarTreino, corrigirAlvoDaFaixaAntiga, estadoInicial, faixaDaFase, passarParaCargaExtra, prepararParaFase, type SerieFeita } from '../domain/progressao/ciclo'
 import { aplicarPausa, regraDePausa, type RegraPausa } from '../domain/progressao/pausa'
 import { configDoExercicio } from '../domain/progressao/sugestao'
 import { diasEntre } from '../domain/datas'
@@ -84,6 +84,20 @@ export async function aplicarPausaNosExercicios(regra: RegraPausa & { ultimaSess
     }
     const config = await db.configuracoes.get('app')
     if (config) await db.configuracoes.put({ ...config, pausaAplicadaApos: regra.ultimaSessaoId })
+  })
+}
+
+/** C35: corrige uma vez os alvos que ficaram em 12 depois de carga nova na faixa antiga 12-15. */
+export async function corrigirAlvosDaFaixaAntiga() {
+  const config = await db.configuracoes.get('app')
+  if (!config || config.alvosFaixaAntigaCorrigidos) return
+  await db.transaction('rw', db.progressao, db.eventosProgressao, db.configuracoes, async () => {
+    for (const e of await db.progressao.toArray()) {
+      const eventos = await db.eventosProgressao.where('exercicioId').equals(e.exercicioId).toArray()
+      const novo = corrigirAlvoDaFaixaAntiga(e, eventos)
+      if (novo !== e) await db.progressao.put(novo)
+    }
+    await db.configuracoes.put({ ...config, alvosFaixaAntigaCorrigidos: true })
   })
 }
 

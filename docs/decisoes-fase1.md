@@ -84,6 +84,7 @@ Mudanças de regra aprovadas depois de usar o app. Onde elas contradizem a espec
 | C32 | Pausa vira sugestão | Depois de 10+ dias sem treinar, o app sugere reduzir as cargas (10% ou 20%), mas a pessoa escolhe: "Reduzir as cargas", "Manter minhas cargas" ou "Agora não" (com 60+ dias, também "Refazer a readaptação"). Antes a redução era obrigatória. |
 | C33 | Mais séries vira sugestão | A revisão de volume a cada 3 semanas (A3) não muda mais o plano sozinha: mostra o card "Sugestão: mais séries" na tela inicial, com "Acrescentar séries" ou "Manter como está". |
 | C34 | Última vez no exercício | Na tela do treino, cada exercício mostra em texto pequeno a carga e as repetições da última sessão em que foi feito, ex.: "Última vez (13/10): 40 kg × 10, 10, 9". |
+| C35 | Esforço da última vez + correção da meta antiga | Ao lado de "Última vez" aparece o esforço avaliado naquele treino (ex.: "· 😓 Difícil"). Correção única ao abrir o app: exercícios que subiram de carga na antiga faixa 12-15 ficaram com meta 12 (o início daquela faixa); na faixa 8-12 isso é o topo, então a meta volta para 8. Reconhecido pelo último evento (carga nova ou início com meta 12+, que só existia na faixa antiga). |
 
 O banco local passou para a versão 2 (e depois 3, com o número de treinos). Quem já tinha o app instalado tem o perfil convertido automaticamente: objetivo vira lista de um item, "Equilibrado" vira nenhuma ênfase e a duração é mantida. Backups da versão 1 continuam podendo ser importados.
 

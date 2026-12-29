@@ -6,6 +6,11 @@ import { formatarKg } from '../progressao/carga'
 import type { RegistroSerie } from '../tipos'
 
 export function textoUltimaVez(registros: RegistroSerie[], sessaoAtualId: string): string | null {
+  return ultimaVez(registros, sessaoAtualId)?.texto ?? null
+}
+
+/** Texto da última vez e a sessão de onde veio (C35: para buscar o esforço avaliado). */
+export function ultimaVez(registros: RegistroSerie[], sessaoAtualId: string): { texto: string; sessaoId: string } | null {
   const validos = registros.filter((r) => r.sessaoId !== sessaoAtualId && (r.tipo === 'trabalho' || r.tipo === 'extra') && r.reps !== null)
   if (!validos.length) return null
   const ultima = validos.reduce((a, b) => (b.feitaEm > a.feitaEm ? b : a))
@@ -18,5 +23,5 @@ export function textoUltimaVez(registros: RegistroSerie[], sessaoAtualId: string
   } else {
     detalhe = series.map((s) => (s.carga === null ? `${s.reps}` : `${formatarKg(s.carga)}×${s.reps}`)).join(' · ')
   }
-  return `Última vez (${formatarDataCurta(ultima.data)}): ${detalhe}`
+  return { texto: `Última vez (${formatarDataCurta(ultima.data)}): ${detalhe}`, sessaoId: ultima.sessaoId }
 }

@@ -40,7 +40,8 @@ import { ComoFazer } from '../components/ComoFazer'
 import { LinhaSerie } from '../components/treino/LinhaSerie'
 import { PainelDescanso } from '../components/treino/PainelDescanso'
 import { DialogoTroca, type EscolhaTroca } from '../components/treino/DialogoTroca'
-import { textoUltimaVez } from '../domain/treino/ultimaVez'
+import { ultimaVez as buscarUltimaVez } from '../domain/treino/ultimaVez'
+import { ESFORCOS, textoEsforco } from '../domain/treino/esforco'
 
 /**
  * Estado do treino na tela, salvo no IndexedDB a cada toque. Mantém uma cópia
@@ -379,13 +380,6 @@ export function Treino() {
 
 // C27: esforço percebido ao terminar todas as séries de um exercício. Não mostra
 // sugestão nenhuma: o ajuste (carga ou repetições) já aparece no próximo treino.
-const ESFORCOS: { n: Esforco; emoji: string; rotulo: string }[] = [
-  { n: 1, emoji: '😌', rotulo: 'Super tranquilo' },
-  { n: 2, emoji: '🙂', rotulo: 'Tranquilo' },
-  { n: 3, emoji: '😐', rotulo: 'Na medida' },
-  { n: 4, emoji: '😓', rotulo: 'Difícil' },
-  { n: 5, emoji: '🥵', rotulo: 'Muito difícil' },
-]
 
 function DialogoEsforco({ nome, aoResponder }: { nome: string; aoResponder: (n: Esforco | null) => void }) {
   return (
@@ -456,7 +450,14 @@ function CartaoExercicio({
 }) {
   const [pedirReps, setPedirReps] = useState<string | null>(null)
   // C34: carga e repetições da última vez que este exercício foi feito
-  const ultimaVez = useLiveQuery(async () => textoUltimaVez(await db.series.where('exercicioId').equals(item.exercicioId).toArray(), sessao.id), [item.exercicioId, sessao.id])
+  // C35: e como a pessoa avaliou o esforço nesse dia
+  const ultimaVez = useLiveQuery(async () => {
+    const u = buscarUltimaVez(await db.series.where('exercicioId').equals(item.exercicioId).toArray(), sessao.id)
+    if (!u) return null
+    const anterior = await db.sessoes.get(u.sessaoId)
+    const esforco = anterior?.estado.itens.find((i) => i.exercicioId === item.exercicioId && i.papel === 'trabalho')?.esforco
+    return { texto: u.texto, esforco: esforco ? textoEsforco(esforco) : null }
+  }, [item.exercicioId, sessao.id])
   const ex = exercicioPorId(item.exercicioId)
   if (!ex) return null
   const aquecimento = item.papel === 'aquecimento_ombro'
@@ -509,7 +510,8 @@ function CartaoExercicio({
             <p>{sessao.fase === 'readaptacao' ? 'Termine cada série com 3 a 4 repetições sobrando.' : 'Termine cada série com 1 a 3 repetições sobrando.'}</p>
             {ultimaVez && (
               <p className="text-xs text-slate-500 dark:text-slate-400" data-testid="ultima-vez">
-                {ultimaVez}
+                {ultimaVez.texto}
+                {ultimaVez.esforco && <span data-testid="ultimo-esforco"> · {ultimaVez.esforco}</span>}
               </p>
             )}
             {mostrarCarga && item.cargaSugerida === null && (
