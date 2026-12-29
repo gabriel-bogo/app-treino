@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ajustePorEsforco, aplicarTreino, classificar, estadoInicial, passarParaCargaExtra, prepararParaFase, type ConfigProgressao, type SerieFeita } from './ciclo'
+import { ajustePorEsforco, aplicarTreino, classificar, faixaDaFase, estadoInicial, passarParaCargaExtra, prepararParaFase, type ConfigProgressao, type SerieFeita } from './ciclo'
 import { arredondarParaBaixo, cargaAbaixo, ehMultiplo, incrementoEfetivo, modoConservador, proximaCargaAcima, descreverCarga } from './carga'
 import { aplicarPausa, regraDePausa } from './pausa'
 import { configDoExercicio, sugestaoParaTreino } from './sugestao'
@@ -143,16 +143,17 @@ describe('ciclo 8 → 12 (§6.8, critério da seção 11)', () => {
     expect(r.classificacao).toBe('sucesso')
   })
 
-  it('readaptação usa a faixa 12-15 (§6.1)', () => {
-    const cfg = { ...CFG, faixa: { min: 12, max: 15 } }
-    let e = estado(20, 15, { fase: 'readaptacao' })
-    e = treinar(e, series(20, 15, 15), 2, cfg)
-    expect([e.carga, e.alvo]).toEqual([22, 12])
+  it('C31: readaptação usa a mesma faixa 8-12 (nunca passa de 12)', () => {
+    expect(faixaDaFase('readaptacao')).toEqual({ min: 8, max: 12 })
+    let e = estado(20, 12, { fase: 'readaptacao' })
+    e = treinar(e, series(20, 12, 12, 12), 2)
+    expect([e.carga, e.alvo]).toEqual([22, 8])
   })
 
-  it('ao sair da readaptação: entra no ciclo em 8 com carga a confirmar e referência (§6.8)', () => {
-    const e = prepararParaFase(estado(20, 14, { fase: 'readaptacao' }), 'normal')
-    expect([e.carga, e.alvo, e.cargaReferencia, e.fase]).toEqual([null, 8, 20, 'normal'])
+  it('C31: ao trocar de fase a carga continua; alvo antigo acima de 12 vira 12', () => {
+    expect(prepararParaFase(estado(20, 10, { fase: 'readaptacao' }), 'normal')).toMatchObject({ carga: 20, alvo: 10, fase: 'normal' })
+    expect(prepararParaFase(estado(20, 14, { fase: 'readaptacao' }), 'normal')).toMatchObject({ carga: 20, alvo: 12, fase: 'normal' })
+    expect(prepararParaFase(estado(20, 15, { fase: 'readaptacao' }), 'readaptacao')).toMatchObject({ carga: 20, alvo: 12 })
   })
 })
 

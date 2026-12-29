@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { db } from '../db/banco'
 import { iniciarSessao } from '../db/sessao'
-import { aplicarPausaNosExercicios, pausaPendente } from '../db/progressao'
+import { aplicarPausaNosExercicios, ignorarPausa, pausaPendente } from '../db/progressao'
 import { garantirPlano } from '../db/plano'
 import { navegar } from '../app/rotas'
 import type { RegraPausa } from '../domain/progressao/pausa'
@@ -9,8 +9,8 @@ import { Botao } from './ui'
 import { Dialogo } from './Dialogo'
 
 // Botão "Começar treino" (§3). Antes de começar, verifica o retorno após
-// pausa (§6.12): mostra o card explicando o ajuste e, com mais de 60 dias,
-// pergunta se quer refazer a readaptação.
+// pausa (§6.12): C32: reduzir as cargas é só uma sugestão; a pessoa pode
+// manter as cargas. Com mais de 60 dias, também oferece refazer a readaptação.
 export function ComecarTreino() {
   const [iniciando, setIniciando] = useState(false)
   const [pausa, setPausa] = useState<(RegraPausa & { ultimaSessaoId: string }) | null>(null)
@@ -26,6 +26,13 @@ export function ComecarTreino() {
       setIniciando(false)
       setPausa(null)
     }
+  }
+
+  async function manterCargas(regra: RegraPausa & { ultimaSessaoId: string }) {
+    setIniciando(true)
+    await ignorarPausa(regra)
+    setIniciando(false)
+    await comecar()
   }
 
   async function refazerReadaptacao(regra: RegraPausa & { ultimaSessaoId: string }) {
@@ -69,21 +76,20 @@ export function ComecarTreino() {
         titulo="Retorno após pausa"
         aoFechar={() => setPausa(null)}
         acoes={
-          pausa?.perguntarReadaptacao ? (
+          pausa && (
             <>
-              <Botao onClick={() => refazerReadaptacao(pausa)} disabled={iniciando}>
-                Refazer a readaptação
+              {pausa.perguntarReadaptacao && (
+                <Botao onClick={() => refazerReadaptacao(pausa)} disabled={iniciando}>
+                  Refazer a readaptação
+                </Botao>
+              )}
+              <Botao variante={pausa.perguntarReadaptacao ? 'secundario' : 'primario'} onClick={() => comecar(pausa)} disabled={iniciando}>
+                Reduzir as cargas
               </Botao>
-              <Botao variante="secundario" onClick={() => comecar(pausa)} disabled={iniciando}>
-                Não, só reduzir as cargas
+              <Botao variante="secundario" onClick={() => manterCargas(pausa)} disabled={iniciando}>
+                Manter minhas cargas
               </Botao>
-            </>
-          ) : (
-            <>
-              <Botao onClick={() => comecar(pausa!)} disabled={iniciando}>
-                Começar treino
-              </Botao>
-              <Botao variante="secundario" onClick={() => setPausa(null)}>
+              <Botao variante="fantasma" onClick={() => setPausa(null)}>
                 Agora não
               </Botao>
             </>
@@ -92,9 +98,9 @@ export function ComecarTreino() {
       >
         {pausa && <p>{pausa.texto}</p>}
         {pausa?.perguntarReadaptacao && (
-          <p>Como foram mais de 60 dias, você pode refazer a fase de readaptação (3 semanas de treinos mais leves, 12 a 15 repetições).</p>
+          <p>Como foram mais de 60 dias, você pode refazer a fase de readaptação (3 semanas de treinos mais leves, com até 3 séries por exercício).</p>
         )}
-        <p className="text-sm text-slate-500 dark:text-slate-400">Depois disso a progressão segue normal a partir das cargas reduzidas.</p>
+        <p className="text-sm text-slate-500 dark:text-slate-400">É só uma sugestão: se preferir, mantenha as cargas de antes. Depois a progressão segue normal.</p>
       </Dialogo>
     </>
   )

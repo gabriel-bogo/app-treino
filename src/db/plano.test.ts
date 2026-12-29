@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { apagarTudo, db } from './banco'
-import { desfazerPulo, garantirPlano, precisaReadaptacao, pularTreino, semanaDaReadaptacao } from './plano'
+import { desfazerPulo, garantirPlano, precisaReadaptacao, pularTreino, responderSugestaoVolume, semanaDaReadaptacao } from './plano'
 import type { Perfil, Sessao } from '../domain/tipos'
 
 // Dados fictícios.
@@ -188,6 +188,25 @@ describe('plano ativo', () => {
     await garantirPlano(new Date('2026-03-15T12:00:00'))
     expect((await db.plano.get('atual'))!.nivelVolume.peito).toBeUndefined()
     await garantirPlano(new Date('2026-03-23T12:00:00'))
+    // C33: vira sugestão; o plano só muda quando a pessoa aceita
+    expect((await db.plano.get('atual'))!.nivelVolume.peito).toBeUndefined()
+    expect((await db.plano.get('atual'))!.sugestaoVolume?.peito).toBe(10)
+    await responderSugestaoVolume(true)
     expect((await db.plano.get('atual'))!.nivelVolume.peito).toBe(10)
+    expect((await db.plano.get('atual'))!.sugestaoVolume).toBeNull()
+  })
+
+  it('C33: recusar a sugestão de mais séries mantém o plano', async () => {
+    await db.perfil.put(perfil)
+    await garantirPlano(new Date('2026-03-01T12:00:00'))
+    const peito = (await db.exerciciosPlano.toArray()).filter((e) => ['supino-reto-barra', 'supino-reto-halter'].includes(e.exercicioId))
+    for (const e of peito) {
+      await db.eventosProgressao.put({ id: e.id, exercicioId: e.exercicioId, data: '2026-03-10T12:00:00.000Z', tipo: 'aumento_reps', de: { carga: 40, alvo: 8 }, para: { carga: 40, alvo: 9 } })
+    }
+    await garantirPlano(new Date('2026-03-23T12:00:00'))
+    await responderSugestaoVolume(false)
+    const plano = (await db.plano.get('atual'))!
+    expect(plano.nivelVolume.peito).toBeUndefined()
+    expect(plano.sugestaoVolume).toBeNull()
   })
 })

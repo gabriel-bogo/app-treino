@@ -30,8 +30,12 @@ export const MIN_AQUECIMENTO_OMBRO = 4
 /** A1: na Fase 1 todo exercício usa o ciclo 8→12 (§6.8). */
 export const FAIXA_NORMAL = { min: 8, max: 12 } as const
 
-/** §6.1: readaptação em 12 a 15 repetições. */
-export const FAIXA_READAPTACAO = { min: 12, max: 15 } as const
+/**
+ * C31: a readaptação usa a mesma faixa de 8 a 12 (antes 12 a 15). As
+ * repetições nunca passam de 12: no topo, sobe a carga e volta para 8. O que
+ * deixa a readaptação mais leve é ter no máximo 3 séries e descanso de saúde.
+ */
+export const FAIXA_READAPTACAO = FAIXA_NORMAL
 
 /** §6.13 + A8: mínimo de repetições para exercícios com peso do corpo. */
 export const MINIMO_PESO_CORPO = 5

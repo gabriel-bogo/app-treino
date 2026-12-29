@@ -195,6 +195,8 @@ export interface Plano {
   nivelVolume: Partial<Record<Grupo, number>>
   /** data ISO da última revisão de volume (a cada 3 semanas, A3) */
   ultimaRevisaoVolume: string
+  /** C33: mais séries sugeridas pela revisão de volume, esperando a pessoa aceitar (nunca automático) */
+  sugestaoVolume?: Partial<Record<Grupo, number>> | null
   geradoEm: string
   /** avisos do motor (ex: volume abaixo do recomendado) */
   avisos: string[]

@@ -87,6 +87,12 @@ export async function aplicarPausaNosExercicios(regra: RegraPausa & { ultimaSess
   })
 }
 
+/** C32: a pessoa preferiu manter as cargas: a pausa conta como resolvida, nada muda. */
+export async function ignorarPausa(regra: { ultimaSessaoId: string }) {
+  const config = await db.configuracoes.get('app')
+  if (config) await db.configuracoes.put({ ...config, pausaAplicadaApos: regra.ultimaSessaoId })
+}
+
 // ───────────── Escolhas do peso do corpo (§6.13) ─────────────
 
 /** No teto: adicionar carga (cinto/colete/halter) e entrar no ciclo 6.8 em 8 reps. */

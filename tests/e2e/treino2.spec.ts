@@ -77,10 +77,41 @@ test('retorno após pausa: card explica e as cargas vêm reduzidas (§6.12)', as
   await page.goto('/')
   await page.getByRole('button', { name: 'Começar treino' }).click()
   await expect(page.getByText(/ficou 15 dias sem treinar/)).toBeVisible()
-  await page.getByRole('dialog').getByRole('button', { name: 'Começar treino' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Reduzir as cargas' }).click()
   await expect(page.getByText('Retorno após pausa')).toBeVisible()
   // 30 kg por lado −10% = 27
   await expect(page.getByRole('textbox', { name: 'carga da série 1' })).toHaveValue('27')
+})
+
+test('C32: depois da pausa dá para manter as cargas (a redução é só sugestão)', async ({ page }) => {
+  const sessaoAntiga = {
+    id: 'antiga', diaId: '3', nomeDia: 'Inferior B', fase: 'normal', inicio: dataIso(15), fim: dataIso(15), status: 'concluida',
+    estado: { itens: [], atualUid: null, aquecimentoGeral: 'feito', timer: null }, substituicoes: [],
+  }
+  await importarBackup(page, { perfil: [perfilFicticio()], configuracoes: config(), progressao: progressoSupino, sessoes: [sessaoAntiga] })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Começar treino' }).click()
+  await expect(page.getByText(/Sugestão: reduzir as cargas em 10%/)).toBeVisible()
+  await page.getByRole('dialog').getByRole('button', { name: 'Manter minhas cargas' }).click()
+  await expect(page.getByTestId('nome-exercicio')).toHaveText('Supino reto com barra')
+  await expect(page.getByRole('textbox', { name: 'carga da série 1' })).toHaveValue('30')
+  await expect(page.getByText('Retorno após pausa')).toHaveCount(0)
+})
+
+test('C34: cada exercício mostra a carga e as repetições da última vez', async ({ page }) => {
+  const series = [1, 2, 3].map((n) => ({
+    id: `s${n}`, sessaoId: 'antiga', exercicioId: 'supino-reto-barra', ordemExercicio: 0, serie: n, tipo: 'trabalho',
+    carga: 30, reps: n === 3 ? 8 : 9, repsAlvo: 9, feitaEm: dataIso(3), data: dataIso(3).slice(0, 10),
+  }))
+  const sessaoAntiga = {
+    id: 'antiga', diaId: '0', nomeDia: 'Superior A', fase: 'normal', inicio: dataIso(3), fim: dataIso(3), status: 'concluida',
+    estado: { itens: [], atualUid: null, aquecimentoGeral: 'feito', timer: null }, substituicoes: [],
+  }
+  await importarBackup(page, { perfil: [perfilFicticio()], configuracoes: config(), progressao: progressoSupino, sessoes: [sessaoAntiga], series })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Começar treino' }).click()
+  await expect(page.getByTestId('nome-exercicio')).toHaveText('Supino reto com barra')
+  await expect(page.getByTestId('ultima-vez')).toHaveText(/^Última vez \(\d\d\/\d\d\): 30 kg × 9, 9, 8$/)
 })
 
 test('mais de 60 dias: pergunta se quer refazer a readaptação', async ({ page }) => {

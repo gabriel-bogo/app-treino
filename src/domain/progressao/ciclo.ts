@@ -77,23 +77,15 @@ export function estadoInicial(exercicioId: string, fase: Fase, pesoCorpo: boolea
 }
 
 /**
- * Ajusta o estado quando a fase do treino muda (§6.8): ao sair da readaptação,
- * cada exercício entra no ciclo em 8 reps com a carga que o usuário
- * confirmar (campo vazio, mostrando a carga usada antes como referência).
+ * Ajusta o estado à fase do treino. C31: as duas fases usam a faixa 8-12, então
+ * a carga continua de onde parou ao trocar de fase; um alvo acima de 12 (de
+ * quando a readaptação era 12-15) vira 12.
  */
 export function prepararParaFase(estado: EstadoProgressao, fase: Fase): EstadoProgressao {
-  if (estado.fase === fase) return estado
-  if (estado.modo === 'reps') return { ...estado, fase }
-  return {
-    ...estado,
-    fase,
-    cargaReferencia: estado.carga ?? estado.cargaReferencia ?? null,
-    carga: null,
-    cargaAnterior: null,
-    alvo: faixaDaFase(fase).min,
-    confirmacoes: 0,
-    segurando: false,
-  }
+  const max = faixaDaFase(fase).max
+  const acima = estado.modo === 'carga' && estado.alvo !== null && estado.alvo > max
+  if (estado.fase === fase && !acima) return estado
+  return { ...estado, fase, ...(acima ? { alvo: max } : {}) }
 }
 
 const passo = (e: EstadoProgressao) => ({ carga: e.carga, alvo: e.alvo })

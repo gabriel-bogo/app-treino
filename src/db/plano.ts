@@ -23,7 +23,7 @@ export function semanaDaReadaptacao(treinosNaFase: number, diasSemana: number): 
 }
 
 /** Muda quando as regras do motor mudam: o plano salvo é refeito na próxima abertura. */
-const VERSAO_MOTOR = 7
+const VERSAO_MOTOR = 8
 
 function assinatura(ctx: ContextoMotor): string {
   const marcados = [...ctx.ajustes.values()]
@@ -111,7 +111,7 @@ export async function garantirPlano(agora: Date = new Date()): Promise<void> {
           nivelVolume: {},
           ultimaRevisaoVolume: iso,
           mensagemFase:
-            'Readaptação concluída! A partir de agora o treino segue o ciclo de 8 a 12 repetições, com mais séries. No primeiro treino de cada exercício, escolha uma carga para fazer cerca de 8 repetições com 1 a 3 sobrando.',
+            'Readaptação concluída! A partir de agora os treinos podem ter até 4 séries por exercício. As cargas continuam de onde pararam.',
         }
       }
 
@@ -125,7 +125,9 @@ export async function garantirPlano(agora: Date = new Date()): Promise<void> {
           if (g) (porGrupo[g] ??= []).push(e.exercicioId)
         }
         const eventos = await db.eventosProgressao.where('data').aboveOrEqual(plano.ultimaRevisaoVolume).toArray()
-        plano = { ...plano, nivelVolume: revisarVolume({ nivelVolume: plano.nivelVolume, exerciciosPorGrupo: porGrupo, eventos }), ultimaRevisaoVolume: iso }
+        const novo = revisarVolume({ nivelVolume: plano.nivelVolume, exerciciosPorGrupo: porGrupo, eventos })
+        // C33: mais séries é só uma sugestão (card na tela inicial); o plano não muda sozinho
+        plano = { ...plano, ultimaRevisaoVolume: iso, sugestaoVolume: gruposComMaisVolume(plano.nivelVolume, novo).length ? novo : (plano.sugestaoVolume ?? null) }
       }
 
       const config = await obterConfiguracoes()
@@ -174,6 +176,20 @@ export async function garantirPlano(agora: Date = new Date()): Promise<void> {
       await db.plano.put(novo)
     },
   )
+}
+
+/** C33: grupos em que a sugestão tem mais séries que o plano atual. */
+export function gruposComMaisVolume(atual: Partial<Record<Grupo, number>>, sugerido: Partial<Record<Grupo, number>> | null | undefined): Grupo[] {
+  if (!sugerido) return []
+  return (Object.keys(sugerido) as Grupo[]).filter((g) => sugerido[g] !== undefined && sugerido[g] !== atual[g])
+}
+
+/** C33: aceita (ou recusa) as séries a mais sugeridas pela revisão de volume. */
+export async function responderSugestaoVolume(aceitar: boolean) {
+  const plano = await db.plano.get('atual')
+  if (!plano?.sugestaoVolume) return
+  await db.plano.put({ ...plano, nivelVolume: aceitar ? plano.sugestaoVolume : plano.nivelVolume, sugestaoVolume: null })
+  if (aceitar) await garantirPlano()
 }
 
 export async function dispensarMensagemFase() {

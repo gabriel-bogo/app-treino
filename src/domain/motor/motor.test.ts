@@ -73,7 +73,7 @@ function problemas(ctx: ContextoMotor, plano: PlanoGerado): string[] {
       // C22: 3 séries é o padrão (4 no máximo na fase normal)
       if (e.series < 3 || e.series > (fase === 'readaptacao' ? 3 : 4)) p.push(`${dia.nome}: ${x.id} com ${e.series} séries`)
       if (x.tipoCarga !== 'pesoCorpo') {
-        const faixa = fase === 'readaptacao' ? [12, 15] : [8, 12]
+        const faixa = [8, 12] // C31: as duas fases usam 8-12
         if (e.repsMin !== faixa[0] || e.repsMax !== faixa[1]) p.push(`${dia.nome}: ${x.id} faixa ${e.repsMin}-${e.repsMax}`)
       }
       if (e.descansoSeg !== descansoSegundos(perfil.objetivos, x.tipo, perfil.sexo, fase)) p.push(`${dia.nome}: ${x.id} descanso ${e.descansoSeg}`)
@@ -423,11 +423,11 @@ describe('descanso e faixas (§6.5, §6.1)', () => {
     // readaptação continua com o descanso de saúde geral
     expect(descansoSegundos(['hipertrofia', 'emagrecimento'], 'composto', 'masculino', 'readaptacao')).toBe(90)
   })
-  it('C22: readaptação com 3 séries desde a 1ª semana, faixa 12-15', () => {
+  it('C22/C31: readaptação com 3 séries desde a 1ª semana, faixa 8-12', () => {
     const s0 = gerarPlano(contexto({ nivel: 'iniciante', duracaoMin: 60 }, { fase: 'readaptacao', semanaReadaptacao: 0 }))
     const s1 = gerarPlano(contexto({ nivel: 'iniciante', duracaoMin: 60 }, { fase: 'readaptacao', semanaReadaptacao: 1 }))
     const trabalho = (p: PlanoGerado) => p.dias.flatMap((d) => d.exercicios.filter((e) => e.papel === 'trabalho' && ex(e.exercicioId).tipoCarga !== 'pesoCorpo'))
-    expect(trabalho(s0).every((e) => e.series === 3 && e.repsMin === 12 && e.repsMax === 15)).toBe(true)
+    expect(trabalho(s0).every((e) => e.series === 3 && e.repsMin === 8 && e.repsMax === 12)).toBe(true)
     expect(trabalho(s1).every((e) => e.series === 3)).toBe(true)
   })
 })

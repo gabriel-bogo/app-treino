@@ -6,8 +6,8 @@ import { gruposTreinadosRecentemente, textoAviso48h } from '../domain/treino/des
 import { ComecarTreino } from '../components/ComecarTreino'
 import { desfazerPulo, pularTreino } from '../db/plano'
 import { usePlano } from '../app/usePlano'
-import { dispensarMensagemFase } from '../db/plano'
-import { exercicioPorId } from '../domain/biblioteca'
+import { dispensarMensagemFase, gruposComMaisVolume, responderSugestaoVolume } from '../db/plano'
+import { exercicioPorId, NOME_GRUPO } from '../domain/biblioteca'
 import { Botao, Cartao, Etiqueta, Tela, Texto } from '../components/ui'
 import { LembreteBackup } from '../components/LembreteBackup'
 import { RegistroPesoHoje } from '../components/RegistroPesoHoje'
@@ -39,6 +39,22 @@ export function Inicio() {
         </Cartao>
       )}
       <LembreteBackup />
+      {plano && gruposComMaisVolume(plano.nivelVolume, plano.sugestaoVolume).length > 0 && (
+        <Cartao destaque="info" titulo="Sugestão: mais séries">
+          <Texto>
+            Você evoluiu em {gruposComMaisVolume(plano.nivelVolume, plano.sugestaoVolume).map((g) => NOME_GRUPO[g].toLowerCase()).join(', ')} nas últimas semanas. Quer acrescentar 2 séries por semana em cada um? O plano só muda se você
+            aceitar.
+          </Texto>
+          <div className="mt-3 flex gap-2">
+            <Botao className="flex-1" onClick={() => void responderSugestaoVolume(true)}>
+              Acrescentar séries
+            </Botao>
+            <Botao variante="secundario" className="flex-1" onClick={() => void responderSugestaoVolume(false)}>
+              Manter como está
+            </Botao>
+          </div>
+        </Cartao>
+      )}
 
       {andamento && (
         <Cartao destaque="info" titulo="Treino em andamento">

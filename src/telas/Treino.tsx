@@ -40,6 +40,7 @@ import { ComoFazer } from '../components/ComoFazer'
 import { LinhaSerie } from '../components/treino/LinhaSerie'
 import { PainelDescanso } from '../components/treino/PainelDescanso'
 import { DialogoTroca, type EscolhaTroca } from '../components/treino/DialogoTroca'
+import { textoUltimaVez } from '../domain/treino/ultimaVez'
 
 /**
  * Estado do treino na tela, salvo no IndexedDB a cada toque. Mantém uma cópia
@@ -454,6 +455,8 @@ function CartaoExercicio({
   modoCarga?: boolean
 }) {
   const [pedirReps, setPedirReps] = useState<string | null>(null)
+  // C34: carga e repetições da última vez que este exercício foi feito
+  const ultimaVez = useLiveQuery(async () => textoUltimaVez(await db.series.where('exercicioId').equals(item.exercicioId).toArray(), sessao.id), [item.exercicioId, sessao.id])
   const ex = exercicioPorId(item.exercicioId)
   if (!ex) return null
   const aquecimento = item.papel === 'aquecimento_ombro'
@@ -504,6 +507,11 @@ function CartaoExercicio({
               {' · '}descanso {formatarDuracao(item.descansoSeg)}
             </p>
             <p>{sessao.fase === 'readaptacao' ? 'Termine cada série com 3 a 4 repetições sobrando.' : 'Termine cada série com 1 a 3 repetições sobrando.'}</p>
+            {ultimaVez && (
+              <p className="text-xs text-slate-500 dark:text-slate-400" data-testid="ultima-vez">
+                {ultimaVez}
+              </p>
+            )}
             {mostrarCarga && item.cargaSugerida === null && (
               <p className="font-medium text-sky-700 dark:text-sky-300">
                 Comece leve: escolha uma carga para fazer cerca de {alvo ?? 8} repetições.

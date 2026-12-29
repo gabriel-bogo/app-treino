@@ -21,7 +21,7 @@ export function regraDePausa(diasSemTreinar: number): RegraPausa | null {
       fator: 0.9,
       alvoOito: false,
       perguntarReadaptacao: false,
-      texto: `Você ficou ${diasSemTreinar} dias sem treinar. Para voltar com segurança, as cargas de hoje estão 10% menores. As repetições continuam as mesmas.`,
+      texto: `Você ficou ${diasSemTreinar} dias sem treinar. Sugestão: reduzir as cargas em 10% hoje, com as mesmas repetições.`,
     }
   }
   return {
@@ -29,7 +29,7 @@ export function regraDePausa(diasSemTreinar: number): RegraPausa | null {
     fator: 0.8,
     alvoOito: true,
     perguntarReadaptacao: diasSemTreinar > 60,
-    texto: `Você ficou ${diasSemTreinar} dias sem treinar. Para voltar com segurança, as cargas de hoje estão 20% menores e o alvo volta para o início da faixa.`,
+    texto: `Você ficou ${diasSemTreinar} dias sem treinar. Sugestão: reduzir as cargas em 20% hoje e voltar para 8 repetições.`,
   }
 }
 
