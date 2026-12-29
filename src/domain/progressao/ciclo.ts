@@ -89,19 +89,18 @@ export function prepararParaFase(estado: EstadoProgressao, fase: Fase): EstadoPr
 }
 
 /**
- * C35: na antiga faixa 12-15 da readaptação, carga nova começava em 12
- * repetições. Na faixa 8-12 (C31) isso é o topo, e o certo é recomeçar em 8.
- * Reconhece pelo último evento: carga nova (ou início) com alvo 12+ só existia
- * na faixa antiga. Devolve o estado corrigido, ou o mesmo se não precisar.
+ * C36: desfaz a correção do C35 (que estava errada: na faixa antiga a meta 12
+ * com uma carga que a pessoa já fazia 12 vezes é o topo, e o certo é subir a
+ * carga, não voltar para 8). Reconhece pelos mesmos eventos que o C35 usou e
+ * pela meta 8 que ele deixou. Devolve o estado restaurado, ou o mesmo.
  */
-export function corrigirAlvoDaFaixaAntiga(estado: EstadoProgressao, eventosDoExercicio: Pick<EventoProgressao, 'data' | 'tipo' | 'para'>[]): EstadoProgressao {
-  if (estado.modo !== 'carga' || estado.carga === null || estado.alvo === null || estado.alvo < FAIXA_NORMAL.max) return estado
-  if (!eventosDoExercicio.length) return estado
+export function restaurarAlvoCorrigidoPorEngano(estado: EstadoProgressao, eventosDoExercicio: Pick<EventoProgressao, 'data' | 'tipo' | 'para'>[]): EstadoProgressao {
+  if (estado.modo !== 'carga' || estado.carga === null || estado.alvo !== FAIXA_NORMAL.min || !eventosDoExercicio.length) return estado
   const ultimaData = eventosDoExercicio.reduce((m, e) => (e.data > m ? e.data : m), '')
-  const deCargaNova = eventosDoExercicio.some(
+  const corrigido = eventosDoExercicio.some(
     (e) => e.data === ultimaData && ['aumento_carga', 'carga_nova', 'inicio'].includes(e.tipo) && (e.para.alvo ?? 0) >= FAIXA_NORMAL.max && e.para.carga === estado.carga,
   )
-  return deCargaNova ? { ...estado, alvo: FAIXA_NORMAL.min, confirmacoes: 0 } : estado
+  return corrigido ? { ...estado, alvo: FAIXA_NORMAL.max } : estado
 }
 
 const passo = (e: EstadoProgressao) => ({ carga: e.carga, alvo: e.alvo })

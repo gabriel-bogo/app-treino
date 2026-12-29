@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ajustePorEsforco, aplicarTreino, classificar, corrigirAlvoDaFaixaAntiga, faixaDaFase, estadoInicial, passarParaCargaExtra, prepararParaFase, type ConfigProgressao, type SerieFeita } from './ciclo'
+import { ajustePorEsforco, aplicarTreino, classificar, faixaDaFase, restaurarAlvoCorrigidoPorEngano, estadoInicial, passarParaCargaExtra, prepararParaFase, type ConfigProgressao, type SerieFeita } from './ciclo'
 import { arredondarParaBaixo, cargaAbaixo, ehMultiplo, incrementoEfetivo, modoConservador, proximaCargaAcima, descreverCarga } from './carga'
 import { aplicarPausa, regraDePausa } from './pausa'
 import { configDoExercicio, sugestaoParaTreino } from './sugestao'
@@ -345,20 +345,15 @@ describe('retorno após pausa (§6.12)', () => {
   })
 })
 
-describe('C35: alvo que ficou em 12 depois de carga nova na faixa antiga 12-15', () => {
+describe('C36: desfaz a correção de metas do C35', () => {
   const ev = (tipo: 'aumento_carga' | 'aumento_reps' | 'inicio', carga: number, alvo: number, data = '2026-11-04') => ({ data, tipo, para: { carga, alvo } })
-  it('carga nova com alvo 12 (faixa antiga) volta para 8', () => {
-    const e = estado(12, 12, { fase: 'readaptacao', confirmacoes: 1 })
-    expect(corrigirAlvoDaFaixaAntiga(e, [ev('aumento_carga', 12, 12)])).toMatchObject({ carga: 12, alvo: 8, confirmacoes: 0 })
+  it('meta que o C35 mudou de 12 para 8 volta para 12', () => {
+    expect(restaurarAlvoCorrigidoPorEngano(estado(10, 8, { fase: 'readaptacao' }), [ev('inicio', 10, 12)])).toMatchObject({ carga: 10, alvo: 12 })
   })
-  it('chegou a 12 subindo repetição (topo de verdade): não mexe', () => {
-    const e = estado(12, 12)
-    expect(corrigirAlvoDaFaixaAntiga(e, [ev('aumento_carga', 12, 8, '2026-10-01'), ev('aumento_reps', 12, 12)])).toBe(e)
-  })
-  it('alvo abaixo de 12 ou sem eventos: não mexe', () => {
-    const e = estado(12, 10)
-    expect(corrigirAlvoDaFaixaAntiga(e, [ev('aumento_carga', 12, 12)])).toBe(e)
-    const f = estado(12, 12)
-    expect(corrigirAlvoDaFaixaAntiga(f, [])).toBe(f)
+  it('meta 8 de verdade (carga nova na faixa 8-12): não mexe', () => {
+    const e = estado(12, 8)
+    expect(restaurarAlvoCorrigidoPorEngano(e, [ev('aumento_carga', 12, 8)])).toBe(e)
+    const f = estado(10, 8)
+    expect(restaurarAlvoCorrigidoPorEngano(f, [])).toBe(f)
   })
 })

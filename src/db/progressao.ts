@@ -1,7 +1,7 @@
 import { db } from './banco'
 import { novoId } from '../domain/ids'
 import { exercicioPorId, mapaAjustes } from '../domain/biblioteca'
-import { aplicarTreino, corrigirAlvoDaFaixaAntiga, estadoInicial, faixaDaFase, passarParaCargaExtra, prepararParaFase, type SerieFeita } from '../domain/progressao/ciclo'
+import { aplicarTreino, estadoInicial, restaurarAlvoCorrigidoPorEngano, faixaDaFase, passarParaCargaExtra, prepararParaFase, type SerieFeita } from '../domain/progressao/ciclo'
 import { aplicarPausa, regraDePausa, type RegraPausa } from '../domain/progressao/pausa'
 import { configDoExercicio } from '../domain/progressao/sugestao'
 import { diasEntre } from '../domain/datas'
@@ -87,17 +87,17 @@ export async function aplicarPausaNosExercicios(regra: RegraPausa & { ultimaSess
   })
 }
 
-/** C35: corrige uma vez os alvos que ficaram em 12 depois de carga nova na faixa antiga 12-15. */
-export async function corrigirAlvosDaFaixaAntiga() {
+/** C36: roda uma vez, só onde a correção do C35 chegou a rodar, e volta as metas para 12. */
+export async function desfazerCorrecaoDeAlvos() {
   const config = await db.configuracoes.get('app')
-  if (!config || config.alvosFaixaAntigaCorrigidos) return
+  if (!config?.alvosFaixaAntigaCorrigidos || config.alvosFaixaAntigaRestaurados) return
   await db.transaction('rw', db.progressao, db.eventosProgressao, db.configuracoes, async () => {
     for (const e of await db.progressao.toArray()) {
       const eventos = await db.eventosProgressao.where('exercicioId').equals(e.exercicioId).toArray()
-      const novo = corrigirAlvoDaFaixaAntiga(e, eventos)
+      const novo = restaurarAlvoCorrigidoPorEngano(e, eventos)
       if (novo !== e) await db.progressao.put(novo)
     }
-    await db.configuracoes.put({ ...config, alvosFaixaAntigaCorrigidos: true })
+    await db.configuracoes.put({ ...config, alvosFaixaAntigaRestaurados: true })
   })
 }
 
